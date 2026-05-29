@@ -1,0 +1,48 @@
+name: Matrix Build Enterprise
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        node-version: [18, 20]
+        mode: [debug, release]
+        exclude:
+          - os: windows-latest
+            node-version: 18
+        include:
+          - os: ubuntu-latest
+            node-version: 20
+            mode: release
+            is-production: true
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Build and Test
+        run: echo "Compilando en ${{ matrix.os }} - Nodo ${{ matrix.node-version }} - Modo ${{ matrix.mode }}"
+
+      - name: Generate Job Summary
+        if: always()
+        run: |
+          echo "### Resumen de Ejecución" >> $GITHUB_STEP_SUMMARY
+          echo "- **Sistema Operativo:** ${{ matrix.os }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Versión Node:** ${{ matrix.node-version }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Modo:** ${{ matrix.mode }}" >> $GITHUB_STEP_SUMMARY
+          echo "- **Status:** ${{ job.status }}" >> $GITHUB_STEP_SUMMARY
